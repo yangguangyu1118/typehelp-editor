@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>案件终端</title>
+<style>
+:root {
+  color-scheme: dark;
+  --mint: #9ff5d7;
+  --line: #2b403b;
+  --dim: #99b3ab;
+  --panel: #131b1a;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: #0d1111;
+  color: #daf0e8;
+  font: 14px/1.65 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+main {
+  width: min(1180px, 100%);
+  height: 100vh;
+  height: 100dvh;
+  margin: auto;
+  padding: clamp(14px, 3vw, 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+header, .status, form, footer, .tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header, footer { justify-content: space-between }
+header > div { min-width: 0 }
+small { color: var(--mint); font: 12px var(--mono); letter-spacing: .16em }
+h1 { margin: 4px 0 0; font-size: clamp(20px, 3vw, 30px); line-height: 1.3; overflow-wrap: anywhere }
+button, input { font: inherit; color: inherit }
+button {
+  flex-shrink: 0;
+  border: 1px solid #415a52;
+  border-radius: 4px;
+  padding: 7px 14px;
+  background: transparent;
+  cursor: pointer;
+}
+button:hover, button:focus-visible { border-color: var(--mint); color: var(--mint) }
+[hidden] { display: none }
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 25vw, 310px);
+  gap: 16px;
+}
+section, aside {
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+section { display: flex; flex-direction: column; background: #0b1110 }
+.status, form { background: var(--panel); padding: 13px 20px }
+.status { border-bottom: 1px solid var(--line); color: var(--dim); border-radius: 6px 6px 0 0 }
+b, dt, .prompt { color: var(--mint); font-family: var(--mono) }
+.status b { margin-left: 6px; font-size: 16px }
+#output {
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
+  font: 16px/1.85 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #bde8d9;
+  scrollbar-color: #39584d transparent;
+}
+.prompt { margin-top: 18px; font-weight: bold }
+form { border-top: 1px solid var(--line); border-radius: 0 0 6px 6px }
+form span { font: bold 20px var(--mono); color: var(--mint) }
+input { width: 0; flex: 1; font: 16px var(--mono); border: none; background: transparent; padding: 8px 0 }
+input:focus { outline: none; box-shadow: 0 1px var(--mint) }
+input::placeholder { color: #8da49c }
+[type=submit], [type=submit]:hover { color: #0c201b; background: var(--mint); font-weight: 600 }
+aside { overflow: auto; padding: 20px }
+h2 { font-size: 18px; margin: 0 }
+p { margin: 8px 0 0; color: var(--dim) }
+h3 { font-size: 14px; border-top: 1px solid var(--line); padding-top: 16px; margin: 18px 0 8px }
+dl { display: grid; grid-template-columns: minmax(3em, 35%) 1fr; gap: 6px 10px; margin: 0; overflow-wrap: anywhere }
+dd { margin: 0 }
+footer { color: var(--dim); font-size: 13px; flex-wrap: wrap; gap: 8px }
+.tools { gap: 8px }
+.tools button { font-family: var(--mono); padding: 5px 10px }
+#save.warning { color: #ffc597 }
+dialog {
+  max-width: min(380px, 92vw);
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid #415a52;
+  border-radius: 6px;
+  padding: 22px;
+}
+dialog::backdrop { background: #030707bf }
+dialog form { justify-content: flex-end; padding: 18px 0 0; border: 0 }
+#toggle { display: none }
+#people { grid-template-columns: minmax(2em, max-content) minmax(0, 1fr); align-items: center; gap: 4px 10px }
+#people input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  padding: 5px 7px;
+  border-radius: 3px;
+  font: inherit;
+  cursor: text;
+}
+#people input:hover, #people input:focus { border-color: #527a6c; background: #0c1412 }
+#people input:focus { box-shadow: none; border-color: var(--mint) }
+#people input::placeholder { color: #b9cfc7 }
+#notebook {
+  width: min(680px, 94vw);
+  max-width: none;
+  max-height: 92dvh;
+  padding: clamp(14px, 3vw, 24px);
+}
+.notebook-head { display: flex; gap: 12px; align-items: center; justify-content: space-between }
+#notebook p { font-size: 13px }
+#notes {
+  margin-top: 16px;
+  resize: vertical;
+  display: block;
+  width: 100%;
+  padding: 14px;
+  min-height: 120px;
+  height: clamp(150px, 30dvh, 320px);
+  background: #0b1110;
+  color: inherit;
+  font: 16px/1.8 var(--mono);
+  border: 1px solid #415a52;
+  border-radius: 4px;
+  caret-color: var(--mint);
+}
+#notes:focus { outline: 1px solid var(--mint) }
+#notebook h3 { padding: 0; border: none; margin: 15px 0 8px }
+#references { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 166px), 1fr)); gap: 8px }
+#references article {
+  padding: 10px 12px;
+  background: #192623;
+  border: 1px solid #324c43;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+#references small { display: block; letter-spacing: 0; font: 12px/1.5 var(--mono) }
+#references strong { display: block; margin: 3px 0; font-size: 15px; font-weight: 600 }
+#references span { color: var(--dim); font-size: 13px }
+#noteStatus { margin-top: 14px; color: var(--dim); font-size: 12px }
+#noteStatus.warning { color: #ffc597 }
+#noteButton { margin-left: auto; color: var(--mint) }
+@media (max-width: 720px) {
+  main { gap: 10px; padding: 12px }
+  .workspace { display: flex; flex-direction: column; gap: 0 }
+  section { flex: 1 }
+  aside { display: none; padding: 14px }
+  .show-info aside { display: block; flex: 1 }
+  .show-info section { display: none }
+  #toggle { display: block; margin-left: auto }
+  .status, form, #output { padding: 10px 12px }
+  .status, form { gap: 9px }
+  .status { font-size: 13px; flex-wrap: wrap }
+  .status b { margin-left: 2px }
+  button { padding: 6px 10px }
+  #output { font-size: 15px }
+}
+@media (max-width: 520px) {
+  .status { gap: 6px 10px }
+  .status button { min-height: 36px; padding: 5px 9px }
+  #noteButton { margin-left: 0 }
+  #toggle { margin-left: 0 }
+  .status > span:nth-child(2) { margin-right: auto }
+  #notebook { width: 100vw; max-height: 100dvh }
+  #people input { font-size: 16px; padding: 8px }
+}
+@media (max-height: 500px) {
+  main { padding: 6px; gap: 5px }
+  small { display: none }
+  h1 { font-size: 18px; margin: 0 }
+  .status, form { padding: 4px 10px }
+  button { padding: 4px 8px }
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><small>CASE TERMINAL</small><h1 id="title"></h1></div>
+    <button id="reset">重置进度</button>
+  </header>
+  <div class="workspace" id="workspace">
+    <section aria-label="调查终端">
+      <div class="status">
+        <span>当前章节 <b id="act"></b></span>
+        <span>必读 <b id="progress"></b></span>
+        <button id="noteButton" aria-haspopup="dialog">记事本</button>
+        <button id="toggle" aria-controls="guide" aria-expanded="false">已知信息</button>
+      </div>
+      <div id="output" tabindex="0" role="log" aria-label="调查记录"></div>
+      <form id="commandForm">
+        <span>&gt;</span>
+        <input id="command" aria-label="输入游戏命令" placeholder="输入 help 查看命令" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="submit">执行</button>
+      </form>
+    </section>
+    <aside id="guide">
+      <h2>已知信息</h2>
+      <p>根据线索推导档案编号。前两项是时段和地点，后面的人物编号可任意排列。</p>
+      <h3>已知地点代码</h3><dl id="rooms"></dl>
+      <h3>已知人物编号</h3>
+      <dl id="people"></dl>
+      <p>点击姓名可修改称呼，清空后显示未知身份。</p>
+      <h3>已知时段</h3><dl id="times"></dl>
+    </aside>
+  </div>
+  <footer>
+    <div class="tools">
+      <button id="back" hidden>返回终端</button>
+      <button id="help">help</button>
+      <button id="list">list</button>
+      <button id="skip" hidden>跳过打字</button>
+    </div>
+    <span id="save" role="status"></span>
+  </footer>
+</main>
+<dialog id="notebook" aria-labelledby="noteTitle">
+  <div class="notebook-head">
+    <h2 id="noteTitle">调查记事本</h2>
+    <button id="closeNotes">返回调查</button>
+  </div>
+  <p id="noteHelp">输入人物别名、人物编号、场景标题、档案编号或时间，下方会自动显示对应的标注卡。</p>
+  <textarea id="notes" autocomplete="off" aria-label="调查笔记" aria-describedby="noteHelp" autofocus placeholder="记下可疑的对白、时间和你的推测…"></textarea>
+  <h3>关联标注</h3>
+  <div id="references" aria-label="自动标注的线索" role="list"></div>
+  <p id="noteHint">例如「1 号在 21:00 出现」，也可以写下档案编号。</p>
+  <div id="noteStatus" role="status"></div>
+</dialog>
+<dialog id="confirmation" aria-labelledby="resetTitle">
+  <h2 id="resetTitle">重置调查进度？</h2>
+  <p>已发现档案、人物别名、阅读记录和笔记都将清空。</p>
+  <form method="dialog">
+    <button type="submit" value="cancel" autofocus>取消</button>
+    <button type="submit" value="reset">确认重置</button>
+  </form>
+</dialog>
+<script type="application/json" id="game-data">GAME_DATA_HERE</script>
+<script id="matching">
+'use strict';
+
+// 时间、地点、人物编号本身及出现次数都不变，只忽略人物排列顺序。
+function archiveKey(value) {
+  const [time, room, ...ids] = value.toUpperCase().split('-');
+  return [time, room, ...ids.sort()].join('-');
+}
+
+function noteCards(value, game, aliases, discovered) {
+  const text = value.normalize('NFKC');
+  const cards = new Map();
+  if (!text.trim()) return cards;
+  const known = new Map();
+  function addScene(scene) {
+    cards.set('scene:' + scene.uid, ['场景', scene.title || '未命名场景', scene.code]);
+  }
+  for (const scene of discovered) {
+    known.set(archiveKey(scene.code), scene);
+    if (scene.title.trim() && text.includes(scene.title.normalize('NFKC'))) addScene(scene);
+  }
+
+  // 先提取完整编号和钟点，防止把 21:15 或 01-LO-1-2 的片段当作独立编号。
+  const remaining = text.replace(/(?<![a-z0-9-])\d+-[a-z0-9]+(?:-\d+)*(?![a-z0-9-])/gi, raw => {
+    const key = archiveKey(raw);
+    const scene = known.get(key);
+    if (scene) addScene(scene);
+    else {
+      // 仅根据公开的时段、地点记录推测，不检查隐藏场景是否存在。
+      const [time, room] = key.split('-');
+      const when = game.times.find(t => t.code === time);
+      const where = game.rooms.find(r => r.code === room);
+      if (when && where) cards.set('guess:' + key, ['场景推测', raw, when.label + ' · ' + where.name]);
+    }
+    return ' ';
+  });
+  const numbers = remaining.replace(/(?<!\d)(\d{1,2}):(\d{2})(?!\d)/g, (_, hour, minute) => {
+    const clock = hour.padStart(2, '0') + ':' + minute;
+    const time = game.times.find(t => t.label.normalize('NFKC').padStart(5, '0') === clock);
+    if (time || (+hour < 24 && +minute < 60)) {
+      cards.set('time:' + clock, ['时间', clock, time ? '时段 ' + time.code : '']);
+    }
+    return ' ';
+  });
+  const ids = new Set(numbers.match(/(?<![a-z0-9])\d+(?![a-z0-9])/gi));
+  const roomCodes = new Set(numbers.toUpperCase().match(/[A-Z0-9]+/g));
+  for (const {id} of game.people) {
+    const name = aliases.get(id);
+    if (ids.has(id) || (name && text.includes(name.normalize('NFKC')))) {
+      cards.set('person:' + id, ['人物', name || '身份未知', '人物编号 ' + id]);
+    }
+  }
+  for (const time of game.times) {
+    const label = time.label.normalize('NFKC');
+    if (ids.has(time.code) || (label && remaining.includes(label))) {
+      cards.set('time:' + label, ['时间', time.label, '时段 ' + time.code]);
+    }
+  }
+  for (const room of game.rooms) {
+    if ((room.name && remaining.includes(room.name.normalize('NFKC'))) ||
+        (/[A-Z]/.test(room.code) && roomCodes.has(room.code))) {
+      cards.set('room:' + room.code, ['地点', room.name, room.code]);
+    }
+  }
+  return cards;
+}
+</script>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const game = JSON.parse(el('game-data').textContent);
+const { scenes, saveKey } = game;
+const required = scenes.filter(scene => scene.required);
+const byId = new Map(scenes.map(scene => [scene.uid, scene]));
+const output = el('output');
+const input = el('command');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+document.title = el('title').textContent = game.title || '案件终端';
+
+let act, found, aliases, history, typing;
+let storageError = false;
+
+function showRows(container, rows) {
+  container.replaceChildren();
+  for (const [code, name] of rows) {
+    const term = document.createElement('dt');
+    const description = document.createElement('dd');
+    term.textContent = code;
+    description.textContent = name;
+    container.append(term, description);
+  }
+}
+showRows(el('rooms'), game.rooms.map(room => [room.code, room.name]));
+showRows(el('times'), game.times.map(time => [time.code, time.label]));
+
+const notes = el('notes');
+const notebook = el('notebook');
+const nameFields = new Map();
+
+function setAlias(id, value) {
+  const name = value.trim();
+  if (name) aliases.set(id, name);
+  else aliases.delete(id);
+}
+
+for (const person of game.people) {
+  const id = String(person.id);
+  const term = document.createElement('dt');
+  const field = document.createElement('dd');
+  const editor = document.createElement('input');
+  term.textContent = id;
+  editor.setAttribute('aria-label', '人物 ' + id + ' 的别名');
+  editor.placeholder = '身份未知';
+  editor.title = '点击填写或修改人物别名';
+  editor.autocomplete = 'off';
+  editor.onfocus = () => editor.select();
+  editor.oninput = () => {
+    setAlias(id, editor.value);
+    save();
+  };
+  editor.onblur = () => { editor.value = aliases.get(id) || ''; };
+  editor.onkeydown = event => {
+    if (event.key === 'Enter' && !event.isComposing) editor.blur();
+  };
+  nameFields.set(id, editor);
+  field.append(editor);
+  el('people').append(term, field);
+}
+
+const archiveKeys = new Map(scenes.map(scene => [scene.uid, archiveKey(scene.code)]));
+
+function annotate() {
+  const discovered = [...found].map(uid => byId.get(uid));
+  const cards = noteCards(notes.value, game, aliases, discovered);
+  const list = el('references');
+  list.replaceChildren();
+  el('noteHint').hidden = cards.size > 0;
+  for (const [kind, title, detail] of cards.values()) {
+    const card = document.createElement('article');
+    card.setAttribute('role', 'listitem');
+    for (const [tag, value] of [['small', kind], ['strong', title], ['span', detail]]) {
+      const line = document.createElement(tag);
+      line.textContent = value;
+      card.append(line);
+    }
+    list.append(card);
+  }
+}
+
+el('noteButton').onclick = () => {
+  annotate();
+  notebook.showModal();
+  notebook.scrollTop = 0;
+};
+el('closeNotes').onclick = () => notebook.close();
+notes.oninput = () => {
+  annotate();
+  save();
+};
+
+function updateInfo() {
+  el('act').textContent = act;
+  el('progress').textContent = required.filter(scene => found.has(scene.uid)).length + ' / ' + required.length;
+  for (const [id, editor] of nameFields) editor.value = aliases.get(id) || '';
+}
+
+function openChapter() {
+  for (const scene of scenes) {
+    if (scene.act === act && scene.initial) found.add(scene.uid);
+  }
+}
+
+function advance() {
+  let message = '';
+  while (scenes.some(scene => scene.act === act + 1) &&
+         required.every(scene => scene.act !== act || found.has(scene.uid))) {
+    act++;
+    openChapter();
+    message += '\n[第 ' + act + ' 章已开放]\n';
+  }
+  return message;
+}
+
+function directory(entries) {
+  return entries.map(scene => scene.code + '  ' + scene.title).join('\n') + '\n';
+}
+
+function execute(raw) {
+  const [verb, ...args] = raw.split(/\s+/);
+  const keyword = args.join(' ').toLowerCase();
+  switch (verb.toLowerCase()) {
+    case 'help':
+      return [
+        'help             命令说明',
+        'list             已发现档案',
+        'find 关键词      搜索已发现档案的编号、标题和正文',
+        'name 编号 名字   记录人物别名',
+        '档案编号         读取或尝试发现档案',
+        '同一档案的人物编号顺序任意。点击已知人物可改名，记事本会自动标注线索。',
+        '本章必读档案全部发现后，自动开放下一章。'
+      ].join('\n') + '\n';
+    case 'list':
+      return directory([...found].map(id => byId.get(id)));
+    case 'find': {
+      const key = keyword.includes('-') ? archiveKey(keyword) : null;
+      const matches = scenes.filter(scene => found.has(scene.uid) && (
+        archiveKeys.get(scene.uid) === key ||
+        [scene.code, scene.title, scene.text].join(' ').toLowerCase().includes(keyword)
+      ));
+      return matches.length ? directory(matches) : '没有匹配的已发现档案。\n';
+    }
+    case 'name': {
+      const id = args.shift();
+      if (!id || !args.length) return '格式：name 编号 名字\n';
+      const name = args.join(' ');
+      setAlias(id, name);
+      return '已记录 ' + id + ' = ' + name + '\n';
+    }
+  }
+  const key = archiveKey(raw);
+  const scene = scenes.find(item => item.act <= act && archiveKeys.get(item.uid) === key);
+  if (!scene) return '档案不存在或当前未开放。\n';
+  const fresh = !found.has(scene.uid);
+  found.add(scene.uid);
+  const body = scene.text.replace(/^(\d+)([：:])/gm, (_, id, mark) => (aliases.get(id) || id) + mark);
+  let result = scene.code + ' / ' + scene.title + (fresh ? ' [新档案]' : '') + '\n' + body + '\n';
+  result += advance();
+  if (required.length && required.every(item => found.has(item.uid))) result += '[所有必读档案已发现]\n';
+  return result;
+}
+
+function feedback(message, warning = false) {
+  el('save').textContent = message;
+  el('save').classList.toggle('warning', warning);
+  el('noteStatus').textContent = message;
+  el('noteStatus').classList.toggle('warning', warning);
+}
+
+function save() {
+  if (!saveKey || storageError) return;
+  try {
+    const scroll = typing && typing.follow ? 'end' : output.scrollTop;
+    const state = {act, found: [...found], aliases: [...aliases], notes: notes.value, history, scroll};
+    localStorage.setItem(saveKey, JSON.stringify(state));
+    feedback('已自动保存');
+  } catch {
+    storageError = true;
+    feedback('存档失败，请检查浏览器存储权限或剩余空间。', true);
+  }
+}
+
+function restore() {
+  if (!saveKey) {
+    feedback('试玩模式 · 不存档');
+    return false;
+  }
+  try {
+    const data = localStorage.getItem(saveKey);
+    if (data === null) return false;
+    const state = JSON.parse(data);
+    if (!Number.isInteger(state.act) || state.act < 1 ||
+        !state.found.every(id => byId.has(id) && byId.get(id).act <= state.act) ||
+        !state.history.length || !state.history.every(row => typeof row.reply === 'string' && typeof row.raw === 'string')) {
+      throw new Error('存档与案件不匹配');
+    }
+    aliases = new Map(state.aliases);
+    notes.value = typeof state.notes === 'string' ? state.notes : '';
+    act = state.act;
+    found = new Set(state.found);
+    history = state.history;
+    updateInfo();
+    for (const row of history) appendRow(row, false);
+    output.scrollTop = state.scroll === 'end' ? output.scrollHeight : state.scroll;
+    feedback('已恢复存档');
+    return true;
+  } catch {
+    storageError = true;
+    feedback('读取存档失败，本次进度仅在当前页面保留。重置可重新存档。', true);
+    return false;
+  }
+}
+
+function finish() {
+  if (!typing) return;
+  cancelAnimationFrame(typing.frame);
+  typing.node.textContent = typing.reply;
+  if (typing.follow) output.scrollTop = Math.min(output.scrollHeight, typing.limit);
+  typing = null;
+  el('skip').hidden = true;
+}
+
+function appendRow({raw, reply}, animate) {
+  const row = document.createElement('div');
+  if (raw) {
+    const prompt = document.createElement('div');
+    prompt.className = 'prompt';
+    prompt.textContent = '> ' + raw;
+    row.append(prompt);
+  }
+  const node = document.createTextNode('');
+  row.append(node);
+  output.append(row);
+  if (!animate) {
+    node.textContent = reply;
+    return;
+  }
+  const limit = row.getBoundingClientRect().top - output.getBoundingClientRect().top + output.scrollTop;
+  output.scrollTop = output.scrollHeight;
+  typing = {node, reply, limit, follow: true};
+  if (reducedMotion.matches) return finish();
+  el('skip').hidden = false;
+  const letters = Array.from(reply);
+  let index = 0;
+  let previous = performance.now();
+  function tick(now) {
+    const count = Math.floor((now - previous) / 24);
+    if (count > 0) {
+      if (index + count >= letters.length) return finish();
+      node.appendData(letters.slice(index, index + count).join(''));
+      index += count;
+      previous += count * 24;
+      if (typing.follow) output.scrollTop = Math.min(output.scrollHeight, limit);
+    }
+    typing.frame = requestAnimationFrame(tick);
+  }
+  typing.frame = requestAnimationFrame(tick);
+}
+
+function start() {
+  finish();
+  act = 1;
+  found = new Set();
+  aliases = new Map();
+  notes.value = '';
+  el('references').replaceChildren();
+  openChapter();
+  const message = 'CASE TERMINAL / 已载入案件\n输入 help 查看命令。\n' + advance();
+  const first = [...found].map(id => byId.get(id));
+  const hint = first.length ? '初始档案 · 输入编号读取\n' + directory(first) : '目录中暂无档案。\n';
+  history = [{raw: '', reply: message + hint}];
+  input.value = '';
+  output.replaceChildren();
+  updateInfo();
+  appendRow(history[0], true);
+  save();
+}
+
+function showInfo(open) {
+  el('workspace').classList.toggle('show-info', open);
+  el('toggle').setAttribute('aria-expanded', String(open));
+  el('back').hidden = !open;
+}
+
+function submit(value) {
+  const raw = value.trim();
+  showInfo(false);
+  finish();
+  input.focus({preventScroll: true});
+  if (!raw) return;
+  input.value = '';
+  const row = {raw, reply: execute(raw)};
+  history.push(row);
+  updateInfo();
+  appendRow(row, true);
+  save();
+}
+
+el('commandForm').onsubmit = event => {
+  event.preventDefault();
+  submit(input.value);
+};
+el('help').onclick = () => submit('help');
+el('list').onclick = () => submit('list');
+el('toggle').onclick = () => showInfo(true);
+el('back').onclick = () => showInfo(false);
+el('skip').onclick = finish;
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !notebook.open) finish();
+});
+el('reset').onclick = () => {
+  el('confirmation').returnValue = 'cancel';
+  el('confirmation').showModal();
+};
+el('confirmation').onclose = () => {
+  if (el('confirmation').returnValue !== 'reset') return;
+  storageError = false;
+  showInfo(false);
+  start();
+};
+
+let scrollTimer;
+output.addEventListener('scroll', () => {
+  if (typing && output.scrollTop < Math.min(typing.limit, output.scrollHeight - output.clientHeight) - 2) {
+    typing.follow = false;
+  }
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(save, 200);
+});
+window.addEventListener('pagehide', save);
+if (!restore()) start();
+</script>
+</body>
+</html>

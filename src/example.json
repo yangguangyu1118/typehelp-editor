@@ -1,0 +1,197 @@
+{
+  "version": 1,
+  "title": "雾港旅馆 · 失踪的住客",
+  "rooms": [
+    {
+      "code": "LO",
+      "name": "大堂"
+    },
+    {
+      "code": "RM",
+      "name": "客房"
+    },
+    {
+      "code": "ST",
+      "name": "储藏室"
+    }
+  ],
+  "times": [
+    {
+      "code": "01",
+      "label": "21:00"
+    },
+    {
+      "code": "02",
+      "label": "21:15"
+    },
+    {
+      "code": "03",
+      "label": "21:30"
+    },
+    {
+      "code": "04",
+      "label": "21:45"
+    }
+  ],
+  "people": [
+    {
+      "id": "1",
+      "name": "林舟",
+      "role": "夜班前台"
+    },
+    {
+      "id": "2",
+      "name": "许曼",
+      "role": "住客"
+    },
+    {
+      "id": "3",
+      "name": "周谨",
+      "role": "维修工"
+    },
+    {
+      "id": "4",
+      "name": "陈姨",
+      "role": "旅馆老板"
+    }
+  ],
+  "scenes": [
+    {
+      "uid": "s1",
+      "time": "01",
+      "room": "LO",
+      "people": [
+        "1",
+        "2"
+      ],
+      "title": "最后一次登记",
+      "text": "[雨声，门铃响起]\n1：今晚只剩二楼那间。\n2：我朋友会来找我，他负责维修。\n1：你可以在十五分钟后去储藏室等他。",
+      "notes": "建立 02 时间段、储藏室与角色 3 的线索。",
+      "act": 1,
+      "initial": true,
+      "required": true,
+      "links": [
+        {
+          "to": "s3",
+          "note": "十五分钟后在储藏室等维修工；由初始人物资料可推知编号。"
+        }
+      ]
+    },
+    {
+      "uid": "s2",
+      "time": "01",
+      "room": "RM",
+      "people": [
+        "3",
+        "4"
+      ],
+      "title": "备用钥匙",
+      "text": "3：备用钥匙我放回了大堂柜台。\n4：十五分钟后我去大堂查一遍。",
+      "notes": "补充钥匙来源。",
+      "act": 1,
+      "initial": false,
+      "required": true,
+      "links": [
+        {
+          "to": "s4",
+          "note": "十五分钟后老板去大堂。"
+        }
+      ]
+    },
+    {
+      "uid": "s3",
+      "time": "02",
+      "room": "ST",
+      "people": [
+        "2",
+        "3"
+      ],
+      "title": "储藏室的交谈",
+      "text": "2：刚才老板是不是在客房？\n3：是，我在九点跟她谈过钥匙。\n2：九点半我会回房间。你去大堂等前台。",
+      "notes": "引导回溯与后续场景。",
+      "act": 1,
+      "initial": false,
+      "required": true,
+      "links": [
+        {
+          "to": "s2",
+          "note": "九点、客房、维修工与老板。"
+        },
+        {
+          "to": "s5",
+          "note": "九点半住客独自回房间。"
+        },
+        {
+          "to": "s6",
+          "note": "九点半维修工在大堂与前台会合。"
+        }
+      ]
+    },
+    {
+      "uid": "s4",
+      "time": "02",
+      "room": "LO",
+      "people": [
+        "4"
+      ],
+      "title": "钥匙不见了",
+      "text": "4：奇怪，柜台里没有备用钥匙。",
+      "notes": "交代矛盾。",
+      "act": 1,
+      "initial": false,
+      "required": false,
+      "links": []
+    },
+    {
+      "uid": "s5",
+      "time": "03",
+      "room": "RM",
+      "people": [
+        "2"
+      ],
+      "title": "空房间",
+      "text": "2：门是开着的。我的箱子呢？\n[脚步声]\n2：我去储藏室看看。",
+      "notes": "转向最终记录。",
+      "act": 1,
+      "initial": false,
+      "required": true,
+      "links": [
+        {
+          "to": "s7",
+          "note": "下一时段住客去储藏室；先尝试单人记录。"
+        }
+      ]
+    },
+    {
+      "uid": "s6",
+      "time": "03",
+      "room": "LO",
+      "people": [
+        "1",
+        "3"
+      ],
+      "title": "错过的电话",
+      "text": "1：刚才有个人打电话，说行李搬错了房间。\n3：我去跟老板确认。",
+      "notes": "解释误会。",
+      "act": 1,
+      "initial": false,
+      "required": true,
+      "links": []
+    },
+    {
+      "uid": "s7",
+      "time": "04",
+      "room": "ST",
+      "people": [
+        "2"
+      ],
+      "title": "失踪真相",
+      "text": "[箱扣打开]\n2：原来我的箱子一直在这里。里面的信却不见了……",
+      "notes": "示例结尾，仍可继续扩写。",
+      "act": 1,
+      "initial": false,
+      "required": true,
+      "links": []
+    }
+  ]
+}
